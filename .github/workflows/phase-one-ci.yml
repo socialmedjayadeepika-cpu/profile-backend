@@ -1,0 +1,35 @@
+name: Backend checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: tj_test
+          POSTGRES_USER: tj_test
+          POSTGRES_PASSWORD: test_only_database_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_JDBC_DATABASE_URL: jdbc:postgresql://localhost:5432/tj_test
+      TEST_DB_USERNAME: tj_test
+      TEST_DB_PASSWORD: test_only_database_password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B verify
